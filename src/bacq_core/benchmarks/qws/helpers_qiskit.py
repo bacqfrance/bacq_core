@@ -29,7 +29,7 @@ def build_circuit_qiskit(num_qubits, num_dims, num_walk, num_aa, marked_state, b
     circuit_A = circuit
     circuit_A_inv = circuit_A.inverse()
     circuit_oracle = create_AA_oracle(num_pos_qubits, num_coin_qubits, marked_state)
-    circuit_reflexion = create_AA_oracle(num_pos_qubits, num_coin_qubits, '0'*num_pos_qubits)
+    circuit_reflection = create_AA_oracle(num_pos_qubits, num_coin_qubits, '0'*(num_pos_qubits+num_coin_qubits))
 
     for ii in range(0, num_aa):
         if barrier:
@@ -37,14 +37,14 @@ def build_circuit_qiskit(num_qubits, num_dims, num_walk, num_aa, marked_state, b
             circuit.barrier()
             circuit = circuit.compose(circuit_A_inv)
             circuit.barrier()
-            circuit = circuit.compose(circuit_reflexion)
+            circuit = circuit.compose(circuit_reflection)
             circuit.barrier()
             circuit = circuit.compose(circuit_A)
             circuit.barrier()
         else:
             circuit = circuit.compose(circuit_oracle)
             circuit = circuit.compose(circuit_A_inv)
-            circuit = circuit.compose(circuit_reflexion)
+            circuit = circuit.compose(circuit_reflection)
             circuit = circuit.compose(circuit_A)
 
     circuit.measure([k for k in range(num_pos_qubits)], [k for k in range(num_pos_qubits)])
@@ -248,20 +248,19 @@ def create_AA_oracle(num_pos_qubits, num_coin_qubits, marked_state):
     Returns:
         .oracle            -- qiskit circuit
     """
-    pos_qubits = [k for k in range(num_pos_qubits)]
-    coin_qubits = [num_pos_qubits + k for k in range(num_coin_qubits)]
-
     oracle = QuantumCircuit(num_pos_qubits + num_coin_qubits)
     target_qubits = []
-    for k in range(num_pos_qubits):
+    for k in range(len(marked_state)):
         if marked_state[k] == '0':
-            target_qubits.append(num_pos_qubits-1 - k)
+            target_qubits.append(len(marked_state) - 1 - k)
+
+    oracle_qubits = [k for k in range(len(marked_state))]
 
     if target_qubits != []:
         oracle.x(target_qubits)
-        oracle.mcp(np.pi, pos_qubits[:-1], pos_qubits[-1])
+        oracle.mcp(np.pi, oracle_qubits[:-1], oracle_qubits[-1])
         oracle.x(target_qubits)
     else:
-        oracle.mcp(np.pi, pos_qubits[:-1], pos_qubits[-1])
+        oracle.mcp(np.pi, oracle_qubits[:-1], oracle_qubits[-1])
 
     return oracle
